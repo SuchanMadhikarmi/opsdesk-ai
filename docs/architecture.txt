@@ -1,0 +1,44 @@
+                    +-----------------------------+
+                    |    React + Vite + TS UI     |
+                    | list/triage/report/history  |
+                    +--------------+--------------+
+                                   | REST + SSE (/api)
+                                   v
+                    +-----------------------------+
+                    |          FastAPI            |
+                    | tickets · triage · reports  |
+                    | revise · approve · logs     |
+                    +--------------+--------------+
+                                   |
+                                   v
+                    +-----------------------------+
+                    | service.triage_ticket()     |
+                    | deterministic orchestration |
+                    +--+---------+---------+------+
+                       |         |         |
+        retrieve       |  Researcher       Coordinator  (output: TriageReport)
+        runbook        |  (runbook MCP:    ^
+        sections       |   read-only)      | research brief + excerpts
+        (embeddings)   |                   |
+                       +----------> QAReviewer (output: QAResult) -> retry once
+                       |
+        weak evidence: confidence capped, evidence cleared -> approval blocked
+
+    +---------------------+          +-------------------------------+
+    | custom ticket MCP   |          | SQLite                        |
+    | (SQLite over stdio) |<-------->| tickets, notes, logs,         |
+    | read-only in triage |          | triage_reports (versions)     |
+    +---------------------+          +-------------------------------+
+
+Retrieval: runbooks/*.md -> split by ## heading -> nomic-embed-text -> cosine ranking (top-k).
+           data/embeddings.json caches vectors; keyword-overlap fallback if Ollama is unavailable.
+           No section above OPSDESK_MIN_RETRIEVAL_SCORE => weak evidence => human investigation.
+
+Security: approval uses the SERVER-STORED report; the client cannot alter severity/confidence/reply.
+          add_ticket_note is never exposed to an agent; only approve_report() calls it after guardrails.
+
+HITL: UI -> POST /api/reports/{id}/approve (optional X-API-Key) -> approve_report() -> MCP write.
+Versioning: POST /api/reports/{id}/revise -> new pending version + QA re-check; old version superseded.
+Streaming: POST /api/tickets/{id}/triage/stream emits SSE: retrieval -> research -> draft -> qa -> saved -> complete.
+Tracing: LogTracer -> logs table -> GET /api/tickets/{id}/logs.
+Discovery: GET /api/tickets?status=&q=, GET /api/tickets/summary, POST /api/tickets, GET /api/tickets/{id}/reports.

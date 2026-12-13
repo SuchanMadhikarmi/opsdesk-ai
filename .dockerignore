@@ -1,0 +1,17 @@
+**/__pycache__/
+**/*.pyc
+.venv/
+node_modules/
+frontend/dist/
+data/
+memory/
+.env
+.env.local
+evals/eval_results.json
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.git/
+.github/
+tests/
+docs/

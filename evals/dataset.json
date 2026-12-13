@@ -1,0 +1,7 @@
+{
+  "tickets": {
+    "1": { "severity": "high", "runbook": "payments-500.md" },
+    "2": { "severity": "medium", "runbook": "password-reset-email.md" },
+    "3": { "severity": "critical", "runbook": "android-crash.md" }
+  }
+}
